@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3D Electrostatic Explorer</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<header>
+  <div class="logo">E<span>3D</span> · Electrostatic Explorer</div>
+  <div class="subhead">3D charge placement, split potential and electric field views, cursor orbit on both plots.</div>
+  <div id="statusPill" class="status-pill idle">Idle · add a charge</div>
+</header>
+
+<div class="main">
+  <aside class="panel">
+    <div class="sec">
+      <div class="sec-title">Simulation</div>
+      <p class="lede">This version is fully 3D. Charges live in <code>x, y, z</code>, both plots update live, and you can also double-click either 3D plot to drop a charge on the current placement plane.</p>
+    </div>
+
+    <div class="sec">
+      <div class="sec-title">Add Charge</div>
+      <div class="row2">
+        <div class="field">
+          <label>X</label>
+          <input type="number" id="cX" value="-0.55" min="-1" max="1" step="0.05">
+        </div>
+        <div class="field">
+          <label>Y</label>
+          <input type="number" id="cY" value="0.00" min="-1" max="1" step="0.05">
+        </div>
+        <div class="field">
+          <label>Z</label>
+          <input type="number" id="cZ" value="0.00" min="-1" max="1" step="0.05">
+        </div>
+        <div class="field">
+          <label>Charge Q</label>
+          <input type="number" id="cQ" value="1.80" step="0.10">
+        </div>
+      </div>
+      <div class="field">
+        <label id="planeControlLabel">Placement plane Z</label>
+        <div class="range-row">
+          <input type="range" id="cZSlider" min="-1" max="1" value="0" step="0.02">
+          <span class="rval" id="cZVal">0.00</span>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="addCharge()">+ Add charge</button>
+        <button class="btn btn-ghost" onclick="clearCharges()">Clear all</button>
+      </div>
+      <div class="btn-row btn-row-3" style="margin-top:8px">
+        <button class="btn btn-ghost" onclick="loadDipole()">Dipole</button>
+        <button class="btn btn-ghost" onclick="loadQuadrupole()">Quadrupole</button>
+        <button class="btn btn-ghost" onclick="mirrorLastCharge()">Mirror last</button>
+      </div>
+      <p class="inline-note">Double-click a 3D plot to place a charge on the active slice. Positive charges glow warm, negative charges glow cool.</p>
+    </div>
+
+    <div class="sec">
+      <div class="sec-title">3D Shape Generator <span class="conductor-badge">+ Conductors</span></div>
+      <div class="field">
+        <label>Shape</label>
+        <select id="shapeType">
+          <option value="line">Line</option>
+          <option value="circle">Circle / Ring</option>
+          <option value="sphere">Sphere Shell</option>
+          <option value="cube">Cube Lattice</option>
+          <option value="ellipsoid">Ellipsoid Shell</option>
+          <option value="lshape">L Shape</option>
+          <option value="helix">Helix</option>
+          <option disabled>──────────────</option>
+          <option value="plate">Flat Plate (conductor)</option>
+          <option value="cuboid">Cuboid / Box (conductor)</option>
+          <option value="cone">Cone (conductor)</option>
+        </select>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label>Point count</label>
+          <input type="number" id="shapeCount" value="24" min="2" max="150" step="1">
+        </div>
+        <div class="field">
+          <label>Charge per point</label>
+          <input type="number" id="shapeQ" value="0.60" step="0.05">
+        </div>
+        <div class="field">
+          <label>Size X</label>
+          <input type="number" id="shapeSizeX" value="0.65" min="0.05" max="1.00" step="0.05">
+        </div>
+        <div class="field">
+          <label>Size Y</label>
+          <input type="number" id="shapeSizeY" value="0.65" min="0.05" max="1.00" step="0.05">
+        </div>
+        <div class="field">
+          <label>Size Z</label>
+          <input type="number" id="shapeSizeZ" value="0.65" min="0.05" max="1.00" step="0.05">
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="generateShape(true)">Generate shape</button>
+        <button class="btn btn-ghost" onclick="generateShape(false)">Append shape</button>
+      </div>
+      <div class="btn-row" style="margin-top:8px">
+        <button class="btn btn-ghost" onclick="loadCapacitor()">⚡ Parallel Plate</button>
+        <button class="btn btn-ghost" onclick="loadCapacitorRound()">&#9898; Round Plates</button>
+      </div>
+      <p class="inline-note"><b>Plate</b> = uniform surface charges, <b>Cuboid</b> = filled box, <b>Cone</b> = cone surface. Use Append to layer positive + negative plates for a capacitor.</p>
+    </div>
+
+    <div class="sec">
+      <div class="sec-title">Parallel Plate Capacitor <span class="conductor-badge">Direct Model</span></div>
+      <p class="lede" style="margin-bottom:10px">Models two infinite conducting plates with uniform field — no point-charge approximation.</p>
+      <div class="row2">
+        <div class="field">
+          <label>Plate separation (d)</label>
+          <input type="number" id="capSep" value="0.70" min="0.10" max="1.80" step="0.05">
+        </div>
+        <div class="field">
+          <label>Surface charge (sigma)</label>
+          <input type="number" id="capSigma" value="1.00" min="0.10" max="5.00" step="0.10">
+        </div>
+      </div>
+      <div class="field">
+        <label>Plate orientation</label>
+        <select id="capAxis">
+          <option value="z">Z-axis (plates in XY plane)</option>
+          <option value="x">X-axis (plates in YZ plane)</option>
+          <option value="y">Y-axis (plates in XZ plane)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Fringe field strength (0 = ideal)</label>
+        <div class="range-row">
+          <input type="range" id="capFringe" min="0" max="1" value="0.35" step="0.05">
+          <span class="rval" id="capFringeVal">0.35</span>
+        </div>
+      </div>
+      <button class="btn btn-primary" style="width:100%;margin-top:4px" onclick="loadInfinitePlateCapacitor()">&#9889; Load Plate Capacitor</button>
+      <p class="inline-note" style="margin-top:8px">Analytic model: uniform E = sigma between plates, with optional Gaussian fringe field at edges.</p>
+    </div>
+
+    <div class="sec">
+      <div class="sec-title">Charge List</div>
+      <div id="chargeList" class="charge-list"></div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-title">Sampling</div>
+      <div class="field">
+        <label>Potential cloud density</label>
+        <div class="range-row">
+          <input type="range" id="potentialDensity" min="8" max="20" value="14" step="1">
+          <span class="rval" id="potentialDensityVal">14</span>
+        </div>
+      </div>
+      <div class="field">
+        <label>Potential cloud cutoff</label>
+        <div class="range-row">
+          <input type="range" id="potentialCutoff" min="0.02" max="0.45" value="0.10" step="0.01">
+          <span class="rval" id="potentialCutoffVal">0.10</span>
+        </div>
+      </div>
+      <div class="field">
+        <label>Electric field density</label>
+        <div class="range-row">
+          <input type="range" id="fieldDensity" min="4" max="9" value="6" step="1">
+          <span class="rval" id="fieldDensityVal">6</span>
+        </div>
+      </div>
+      <div class="field">
+        <label>Arrow scale</label>
+        <div class="range-row">
+          <input type="range" id="vectorScale" min="0.14" max="0.60" value="0.30" step="0.01">
+          <span class="rval" id="vectorScaleVal">0.30</span>
+        </div>
+      </div>
+      <div class="field">
+        <label>Softening radius</label>
+        <div class="range-row">
+          <input type="range" id="softening" min="0.04" max="0.25" value="0.10" step="0.01">
+          <span class="rval" id="softeningVal">0.10</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-title">Guides</div>
+      <div class="check-grid">
+        <label class="check"><input type="checkbox" id="showPlane" checked>Placement plane</label>
+        <label class="check"><input type="checkbox" id="showCube" checked>Bounding cube</label>
+        <label class="check"><input type="checkbox" id="showAxes" checked>Axes helper</label>
+        <label class="check"><input type="checkbox" id="showChargeLabels" checked>Charge halos</label>
+        <label class="check"><input type="checkbox" id="showShapeGuide" checked>Shape guide</label>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-title">Scale</div>
+      <div class="legend-stack">
+        <div>
+          <div class="legend-label">Potential (V): negative → neutral → positive</div>
+          <div class="legend-bar potential"></div>
+        </div>
+        <div>
+          <div class="legend-label">Field magnitude (V/m): low → medium → high</div>
+          <div class="legend-bar field"></div>
+        </div>
+        <div id="energyLegendRow" style="display:none">
+          <div class="legend-label">Energy density u_E (J/m³): none → low → high → peak</div>
+          <div class="legend-bar energy"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-title">Stats</div>
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div class="stat-value" id="statCharges">0</div>
+          <div class="stat-label">Charges</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="statPlane">0.00</div>
+          <div class="stat-label" id="statPlaneLabel">Plane Z</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="statPhi">-</div>
+          <div class="stat-label">Potential span (V)</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="statField">-</div>
+          <div class="stat-label">Max |E| (V/m)</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="statEnergy">-</div>
+          <div class="stat-label" id="statEnergyLabel">Energy U (eV)</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="statDipole">-</div>
+          <div class="stat-label" id="statDipoleLabel">Dipole |p| (C·m)</div>
+        </div>
+        <div class="stat-card" id="statUfieldCard" style="display:none">
+          <div class="stat-value" id="statUfield">-</div>
+          <div class="stat-label">Peak u_E (J/m³)</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-title">Visualization</div>
+      <div class="check-grid">
+        <label class="check"><input type="checkbox" id="showHeatmap">Slice heatmap</label>
+        <label class="check"><input type="checkbox" id="showContours" checked>Equipotentials</label>
+        <label class="check"><input type="checkbox" id="showStreamlines" checked>Field lines</label>
+        <label class="check"><input type="checkbox" id="showEnergyViz">Energy density</label>
+      </div>
+      <div class="field" style="margin-top:10px">
+        <label>Contour levels</label>
+        <div class="range-row">
+          <input type="range" id="contourLevels" min="4" max="20" value="10" step="1">
+          <span class="rval" id="contourLevelsVal">10</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-title">Export &amp; Shortcuts</div>
+      <div class="btn-row">
+        <button class="btn btn-ghost" onclick="snapshotView('potential')">📷 Potential PNG</button>
+        <button class="btn btn-ghost" onclick="snapshotView('field')">📷 Field PNG</button>
+      </div>
+      <div class="inline-note" style="margin-top:8px;font-family:'DM Mono',monospace;font-size:10px;line-height:1.9;color:var(--muted)">
+        <b>Z</b> undo · <b>R</b> reset view · <b>Del</b> remove last<br>
+        <b>← →</b> nudge X · <b>↑ ↓</b> nudge Y (selected)<br>
+        <b>Click</b> charge sphere to select
+      </div>
+    </div>
+  </aside>
+
+  <main class="viewport">
+    <div class="scene-grid">
+      <section class="view-card">
+        <div class="view-head">
+          <div>
+            <div class="view-title">Potential Plot</div>
+            <div class="view-meta">3D point cloud · slice heatmap · equipotential contours.</div>
+          </div>
+          <div style="display:flex;gap:6px">
+            <button class="mini-btn" onclick="snapshotView('potential')" title="Save PNG">📷</button>
+            <button class="mini-btn" onclick="resetViewCamera('potential')">Reset view</button>
+          </div>
+        </div>
+        <div class="canvas-wrap" id="potentialWrap">
+          <canvas id="potentialCanvas"></canvas>
+          <div id="potentialEmpty" class="view-empty">Add a 3D charge or load a preset to generate the potential cloud.</div>
+          <div id="potTooltip">
+            <span class="tt-title">Scalar potential φ (Volts)</span>
+            <div class="tt-phi" id="ttPhi">0.00</div>
+            <div class="tt-xyz" id="ttXYZ">(0, 0, 0)</div>
+          </div>
+        </div>
+        <div class="view-tip">Drag to orbit · Shift+drag to pan · Scroll to zoom · Double-click to place charge · <b>Hover</b> to read potential φ at cursor ray.</div>
+      </section>
+
+      <section class="view-card">
+        <div class="view-head">
+          <div>
+            <div class="view-title">Electric Field Plot</div>
+            <div class="view-meta">3D vector arrows + integrated field streamlines.</div>
+          </div>
+          <div style="display:flex;gap:6px">
+            <button class="mini-btn" onclick="snapshotView('field')" title="Save PNG">📷</button>
+            <button class="mini-btn" onclick="resetViewCamera('field')">Reset view</button>
+          </div>
+        </div>
+        <div class="canvas-wrap" id="fieldWrap">
+          <canvas id="fieldCanvas"></canvas>
+          <div id="fieldEmpty" class="view-empty">The field arrows appear here as soon as at least one charge exists.</div>
+          <div id="fieldTooltip">
+            <span class="tt-title">Electric field |E|</span>
+            <div class="tt-phi" id="ttField">0.00</div>
+            <div class="tt-xyz" id="ttFieldXYZ">(0, 0, 0)</div>
+          </div>
+        </div>
+        <div class="view-tip">Each view has its own cursor-controlled camera. <b>Hover</b> to read |E| field magnitude at cursor position.</div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<div id="notif"></div>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+<!-- App modules load in dependency order: shared state and helpers first,
+     then physics/scene/geometry, then the render + interaction layers,
+     and finally main.js, which boots everything once the DOM is ready. -->
+<script src="js/state.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/slice.js"></script>
+<script src="js/physics.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/shapes.js"></script>
+<script src="js/charges.js"></script>
+<script src="js/plots.js"></script>
+<script src="js/streamlines.js"></script>
+<script src="js/tooltip.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
