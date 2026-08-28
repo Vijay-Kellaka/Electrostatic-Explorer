@@ -23,13 +23,6 @@ js/
   ui.js              Status bar, notifications, sliders, keyboard, init
   main.js            Boots the app once every module above is loaded
 ```
-
-## Running it
-
-No build step — just open `index.html` in a browser. The scripts are loaded
-in dependency order as plain `<script>` tags, so everything works straight
-off the filesystem.
-
 ## Controls
 
 - Double-click a plot to place a charge on the current slice plane
